@@ -1,0 +1,17 @@
+# Local configs hold real mailbox paths, addresses and private criteria
+configs/*
+!configs/example.toml
+config.toml
+
+# Results and caches contain email metadata
+output/
+*.csv
+*.jsonl
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/

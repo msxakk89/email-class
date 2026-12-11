@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "email-class"
+version = "0.1.0"
+description = "Config-driven, local zero-shot (NLI) classification of emails from exported mailboxes."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["transformers>=4.44", "torch>=2.3", "sentencepiece", "protobuf"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+email-class = "email_class.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

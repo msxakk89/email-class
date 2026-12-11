@@ -1,0 +1,92 @@
+# email-class configuration (example).
+#
+# Copy this file to configs/<task>.toml (git-ignored), set your paths, prompt
+# and criteria, then:  email-class scan -c configs/<task>.toml
+#
+# Relative paths are resolved from this file's folder; ~ and $VARS are expanded.
+
+name = "support-requests"          # used in output file names
+
+[sources]
+# Folders are searched recursively for files matching `patterns`
+# (an optional <name>.metadata.json next to an .eml supplies its ID and timestamp).
+paths = [
+  "~/mail-exports/export-2026-01/me@example.com",
+  "~/mail-exports/export-2026-06/me@example.com",
+]
+patterns = ["*.eml"]
+
+[people]
+# Your own addresses: never scored as a person. With attribute = "auto", an email
+# counts towards its sender, or towards its recipients when you sent it.
+self_addresses = ["me@example.com"]
+attribute = "auto"                 # auto | sender | recipients
+
+[input]
+max_words = 300                    # body words passed to the model (after cleaning; the model reads ~512 tokens)
+strip_quotes = true                # drop quoted replies, earlier thread messages, signature
+# Optional: only score emails matching this regex (others get 0). Leave unset to score everything.
+# prefilter_regex = "support|help|issue|error"
+
+[model]
+# Any Hugging Face zero-shot NLI model; downloaded on first use. Smaller, faster
+# variants: MoritzLaurer/deberta-v3-base-zeroshot-v2.0, ...-xsmall-zeroshot-v2.0.
+name = "MoritzLaurer/deberta-v3-large-zeroshot-v2.0"
+batch_size = 8
+# device = "cuda"                  # default: GPU if available, else CPU
+
+[prompt]
+# The prompt: the two texts the NLI model compares. It takes no other instructions.
+#
+# premise: how each email is shown to the model. Placeholders:
+#   {subject} {sender} (name, or address if no name) {sender_name} {sender_address}
+#   {recipients} {date} (YYYY-MM-DD) {body} (cleaned, cut to max_words)
+# Keep it short: the model reads ~512 tokens of premise + hypothesis.
+premise = '''
+Subject: {subject}
+From: {sender}
+
+{body}
+'''
+# hypothesis_template: wraps each [[hypotheses]] text; {} is replaced by that text.
+# "{}" uses the hypotheses as written. A prefix such as "In this email, {}" can
+# help when the statements are short fragments.
+hypothesis_template = "{}"
+
+# Hypotheses are the criteria: short, positive statements about the email or its
+# sender. The model gives each one P(entailment) per email, independently. NLI
+# models are sensitive to wording, so give each idea 2-3 wordings in one group
+# (combined with hypothesis_aggregation below).
+[[hypotheses]]
+id = "S1"
+group = "support"
+text = "The sender is asking for help with a problem."
+
+[[hypotheses]]
+id = "S2"
+group = "support"
+text = "The sender reports that something is not working."
+
+[[hypotheses]]
+id = "C1"
+group = "customer"
+text = "The sender is a customer of the company."
+
+[scoring]
+hypothesis_aggregation = "max"     # per email, within a group: max | mean | min
+email_aggregation = "max"          # per person, across their emails: max | mean | min
+
+# Final scores per person: arithmetic over group names (and earlier scores) with
+# + - * / and max() min() mean(). Output is sorted by the first score.
+[scoring.scores]
+support_customer = "support * customer"
+support_any = "support"
+
+# Sanity-check examples for `email-class check`: expect high | medium | low per score.
+[[examples]]
+text = "Hi, since your last update the export button does nothing. We pay for the team plan. Can you help?"
+expect = { support_customer = "high", support_any = "high" }
+
+[[examples]]
+text = "Thanks for the newsletter, see you at the conference."
+expect = { support_customer = "low", support_any = "low" }
