@@ -61,17 +61,38 @@ python3 -m venv .venv
    who ranks too low, `person -v` shows which hypothesis missed them.
 7. **Full run:** `run`. Stop with Ctrl+C and rerun the same command to continue.
 
-## Commands
+## Commands, one by one
 
 ```bash
 C=configs/my-task.toml
-.venv/bin/email-class scan   -c $C               # count emails and people (no model)
-.venv/bin/email-class prompt -c $C               # show what the model sees (example 1; --example N or --email PATH)
-.venv/bin/email-class check  -c $C               # score the [[examples]]
-.venv/bin/email-class run    -c $C --limit 200   # trial on the newest 200 emails
-.venv/bin/email-class run    -c $C               # everything; --retry-errors to redo failures
-.venv/bin/email-class report -c $C               # rewrite the CSVs from stored scores
+
+# 1. Install the model libraries (once; the CPU build of torch first on CPU-only machines)
+.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/pip install -e .
+
+# 2. See what's in the mailbox (no model)
+.venv/bin/email-class scan -c $C
+
+# 3. Preview what the model sees (no model)
+.venv/bin/email-class prompt -c $C                         # example 1
+.venv/bin/email-class prompt -c $C --example 6             # any [[examples]] entry
+.venv/bin/email-class prompt -c $C --email "/path/to/message.eml"
+
+# 4. Sanity-check the [[examples]] (the first run downloads the model)
+.venv/bin/email-class check -c $C
+
+# 5. Trial on the newest 200 emails (shows speed and ETA)
+time .venv/bin/email-class run -c $C --limit 200
+
+# 6. Look into one person: every hypothesis score for each of their emails
 .venv/bin/email-class person -c $C jane@example.com -v
+
+# 7. Full run (Ctrl+C to stop; rerun to resume), then retry failures
+.venv/bin/email-class run -c $C
+.venv/bin/email-class run -c $C --retry-errors
+
+# 8. Rebuild the CSV reports after changing only [scoring] (no model)
+.venv/bin/email-class report -c $C
 ```
 
 ## Preview the prompt
