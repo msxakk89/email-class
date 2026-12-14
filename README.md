@@ -70,7 +70,8 @@ C=configs/my-task.toml
 .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
 .venv/bin/pip install -e .
 
-# 2. See what's in the mailbox (no model)
+# 2. See what's in the mailbox (no model): emails, and how many count towards a person
+#    (only those are scored). Tune [people] self_addresses / exclude until this looks right.
 .venv/bin/email-class scan -c $C
 
 # 3. Preview what the model sees (no model)
@@ -78,10 +79,12 @@ C=configs/my-task.toml
 .venv/bin/email-class prompt -c $C --example 6             # any [[examples]] entry
 .venv/bin/email-class prompt -c $C --email "/path/to/message.eml"
 
-# 4. Sanity-check the [[examples]] (the first run downloads the model)
+# 4. Sanity-check the [[examples]] (the first run downloads the model); all should match
 .venv/bin/email-class check -c $C
 
-# 5. Trial on the newest 200 emails (shows speed and ETA)
+# 5. Trial on the newest 200 emails. Full-run time ≈ (emails counting towards a person,
+#    from scan) / (emails per second shown here). Check the top of the list for your own
+#    side or automated senders and add them to [people].
 time .venv/bin/email-class run -c $C --limit 200
 
 # 6. Look into one person: every hypothesis score for each of their emails
@@ -91,7 +94,7 @@ time .venv/bin/email-class run -c $C --limit 200
 .venv/bin/email-class run -c $C
 .venv/bin/email-class run -c $C --retry-errors
 
-# 8. Rebuild the CSV reports after changing only [scoring] (no model)
+# 8. Rebuild the CSV reports after changing only [scoring] or [people] (no model)
 .venv/bin/email-class report -c $C
 ```
 
@@ -122,7 +125,8 @@ Outputs contain email metadata, so keep them out of public repositories.
 ## Notes
 
 - Changing the model, the prompt, the hypotheses or the input settings starts a
-  new score store, so emails are scored again. After changing only `[scoring]`, run `report`.
+  new score store, so emails are scored again. After changing only `[scoring]` or
+  `[people]`, run `report` (and `run` if more emails now count towards someone).
 - Slow on a CPU: set `prefilter_regex` (emails that don't match get 0), or use
   `MoritzLaurer/deberta-v3-base-zeroshot-v2.0`.
 - Every option is documented in [`configs/example.toml`](configs/example.toml).
