@@ -19,8 +19,8 @@ python3 -m venv .venv
 ## Classify
 
 1. **Config:** `cp configs/example.toml configs/my-task.toml` (git-ignored). Set the
-   `[sources] paths` (folders of `.eml` files), `[people] self_addresses` and
-   `[output] dir`.
+   `[sources] paths` (folders of `.eml` files), `[people] self_addresses` (your side;
+   `*` wildcards work), `[people] exclude` (automated senders) and `[output] dir`.
 2. **Prompt:** the model compares two texts, the premise (the email) and the
    hypothesis (a criterion). `[prompt]` defines both; nothing is hard-coded.
    ```toml

@@ -52,6 +52,7 @@ class Config:
     sources: list[Path]
     patterns: list[str]
     self_addresses: set[str]
+    exclude: list[str]
     attribute: str
     max_words: int
     strip_quotes: bool
@@ -186,6 +187,7 @@ def load_config(path: str | Path) -> Config:
         sources=[_resolve(base, str(p)) for p in paths],
         patterns=list(sources.get("patterns", ["*.eml"])),
         self_addresses={a.strip().lower() for a in data.get("people", {}).get("self_addresses", [])},
+        exclude=[a.strip().lower() for a in data.get("people", {}).get("exclude", [])],
         attribute=attribute,
         max_words=int(inputs.get("max_words", 300)),
         strip_quotes=bool(inputs.get("strip_quotes", True)),

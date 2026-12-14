@@ -96,8 +96,8 @@ def cmd_scan(config: Config, args: argparse.Namespace) -> int:
         count = sum(1 for _ in iter_email_files([source], config.patterns))
         print(f"{count:>8,}  {source}")
     emails = _load_emails(config)
-    with_people = [e for e in emails if people_for(e, config.self_addresses, config.attribute)]
-    people = {p for e in emails for p in people_for(e, config.self_addresses, config.attribute)}
+    with_people = [e for e in emails if people_for(e, config.self_addresses, config.attribute, config.exclude)]
+    people = {p for e in emails for p in people_for(e, config.self_addresses, config.attribute, config.exclude)}
     print(f"{len(emails):>8,}  unique emails ({len(with_people):,} attributable to someone, {len(people):,} people)")
     if pattern:
         print(f"{sum(_passes_prefilter(e, pattern) for e in emails):>8,}  pass prefilter_regex")
@@ -170,7 +170,7 @@ def cmd_run(config: Config, args: argparse.Namespace) -> int:
     pattern = re.compile(config.prefilter, re.IGNORECASE) if config.prefilter else None
     todo, skipped = [], 0
     for email in emails:
-        if not people_for(email, config.self_addresses, config.attribute):
+        if not people_for(email, config.self_addresses, config.attribute, config.exclude):
             continue
         if store.has_result(email.id) or (email.id in store and not args.retry_errors):
             continue

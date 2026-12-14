@@ -19,8 +19,12 @@ patterns = ["*.eml"]
 [people]
 # Your own addresses: never scored as a person. With attribute = "auto", an email
 # counts towards its sender, or towards its recipients when you sent it.
+# * wildcards work, e.g. "*@mycompany.com" for colleagues.
 self_addresses = ["me@example.com"]
 attribute = "auto"                 # auto | sender | recipients
+# Addresses that are never people (automated senders); * wildcards. Their emails
+# are not scored, which also speeds up a run.
+exclude = ["*noreply*", "*no-reply*", "notifications@*"]
 
 [input]
 max_words = 300                    # body words passed to the model (after cleaning; the model reads ~512 tokens)

@@ -85,4 +85,4 @@ def people_for_record(record: Mapping[str, Any], config: Config) -> list[str]:
         sender = str(record.get("sender") or "")
         recipients = list(record.get("recipients") or [])
 
-    return people_for(_View(), config.self_addresses, config.attribute)  # type: ignore[arg-type]
+    return people_for(_View(), config.self_addresses, config.attribute, config.exclude)  # type: ignore[arg-type]

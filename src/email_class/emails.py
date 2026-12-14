@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from fnmatch import fnmatchcase
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -140,6 +141,11 @@ def truncate_words(text: str, max_words: int) -> str:
 
 
 def _sidecar_metadata(path: Path) -> dict:
+    """Optional <name>.metadata.json next to an .eml: {"Payload": {"ID": ..., "Time": ...}}.
+
+    Supplies a stable message ID and a Unix timestamp; without it the Message-ID and
+    Date headers are used.
+    """
     sidecar = path.with_name(path.name[: -len(path.suffix)] + ".metadata.json")
     if not sidecar.is_file():
         return {}
@@ -195,16 +201,25 @@ def parse_email(path: Path, *, max_words: int = 400, strip_quotes: bool = True) 
     )
 
 
-def people_for(email: Email, self_addresses: set[str], attribute: str = "auto") -> list[str]:
+def matches(address: str, patterns: Iterable[str]) -> bool:
+    """True if the address equals or matches (shell wildcards: * ?) any pattern."""
+    address = address.lower()
+    return any(fnmatchcase(address, pattern) for pattern in patterns)
+
+
+def people_for(email: Email, self_addresses: Iterable[str], attribute: str = "auto",
+               exclude: Iterable[str] = ()) -> list[str]:
     """Who an email's signal is attributed to.
 
-    auto: the sender, unless the sender is you (then the recipients); your own
-    addresses are never returned.
+    auto: the sender, unless the sender is you (then the recipients). Your own
+    addresses and excluded addresses (both may use * wildcards) are never returned.
     """
+    self_addresses, exclude = list(self_addresses), list(exclude)
     if attribute == "sender":
         people = [email.sender]
     elif attribute == "recipients":
         people = email.recipients
     else:
-        people = email.recipients if email.sender in self_addresses else [email.sender]
-    return [p for p in dict.fromkeys(people) if p and "@" in p and p not in self_addresses]
+        people = email.recipients if matches(email.sender, self_addresses) else [email.sender]
+    return [p for p in dict.fromkeys(people)
+            if p and "@" in p and not matches(p, self_addresses) and not matches(p, exclude)]

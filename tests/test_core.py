@@ -101,6 +101,11 @@ def test_people_attribution() -> None:
     E.sender = "me@example.com"
     assert people_for(E(), me) == ["bob@client.com"]  # your own sent mail → recipients
     assert people_for(E(), me, "sender") == []
+    E.sender = "alerts@x.com"
+    assert people_for(E(), {"*@example.com"}) == ["alerts@x.com"]  # wildcard self address
+    assert people_for(E(), me, exclude=["alerts@*"]) == []
+    E.sender = "Me@Example.com"
+    assert people_for(E(), {"*@example.com"}, exclude=["bob@*"]) == []
 
 
 # ------------------------------------------------------------------ scoring
