@@ -117,10 +117,11 @@ def cmd_check(config: Config, args: argparse.Namespace) -> int:
     print(f"{'#':>2}  " + "  ".join(f"{n:>9}" for n in names) + "  expected / text")
     mismatches = 0
     for i, (example, scores) in enumerate(zip(config.examples, classifier.score(emails, config.hypotheses)), start=1):
-        result = final_scores(group_scores(scores, config), config)
+        groups = group_scores(scores, config)
+        result = final_scores(groups, config)
         flags = []
-        for name, level in example.expect.items():
-            value = result.get(name)
+        for name, level in example.expect.items():  # a score or a hypothesis group
+            value = result.get(name, groups.get(name))
             ok = value is not None and (
                 (level == "high" and value >= 0.6) or (level == "medium" and 0.25 <= value < 0.8) or (level == "low" and value < 0.4)
             )

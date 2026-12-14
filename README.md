@@ -54,7 +54,7 @@ python3 -m venv .venv
    support_customer = "support * customer"
    support_any = "support"
    ```
-5. **Check:** add `[[examples]]` with an expected level for each score, then run
+5. **Check:** add `[[examples]]` with an expected level for each score (or group), then run
    `check`. High is ≥ 0.6, medium is 0.25–0.8 and low is < 0.4. Reword the hypotheses
    (or adjust the prompt) until the expectations are met.
 6. **Trial run:** `run --limit 200`, then read the top of the people CSV. For someone
