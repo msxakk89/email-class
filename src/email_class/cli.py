@@ -11,11 +11,13 @@
 from __future__ import annotations
 
 import argparse
+import os
 import csv
 import re
 import sys
 import time
 from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -26,23 +28,47 @@ from email_class.scoring import aggregate_people, final_scores, group_scores, pe
 from email_class.store import ScoreStore
 
 BATCH = 16
+PARALLEL_MIN = 500  # parse smaller mailboxes in one process
 
 
 def _log(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
 
+def _parse_one(job: tuple[Path, int, bool]) -> tuple[Email | None, str]:
+    path, max_words, strip_quotes = job
+    try:
+        return parse_email(path, max_words=max_words, strip_quotes=strip_quotes), ""
+    except Exception as error:  # noqa: BLE001 - one bad file must not stop a run
+        return None, f"{path.name}: {error}"
+
+
 def _load_emails(config: Config, *, limit: int | None = None) -> list[Email]:
+    """Parse every email in the sources (in parallel for large mailboxes), newest first."""
+    paths = list(iter_email_files(config.sources, config.patterns))
+    jobs = [(path, config.max_words, config.strip_quotes) for path in paths]
+    workers = min(os.cpu_count() or 1, 16)
+    if len(jobs) < PARALLEL_MIN or workers < 2:
+        results = map(_parse_one, jobs)
+    else:
+        _log(f"parsing {len(jobs):,} email files on {workers} processes ...")
+        pool = ProcessPoolExecutor(max_workers=workers)
+        results = pool.map(_parse_one, jobs, chunksize=64)
     emails: dict[str, Email] = {}
     failed = 0
-    for path in iter_email_files(config.sources, config.patterns):
-        try:
-            email = parse_email(path, max_words=config.max_words, strip_quotes=config.strip_quotes)
-        except Exception as error:  # noqa: BLE001 - one bad file must not stop a run
-            failed += 1
-            _log(f"  skipped unreadable {path.name}: {error}")
-            continue
-        emails.setdefault(email.id, email)
+    started = time.monotonic()
+    try:
+        for done, (email, error) in enumerate(results, start=1):
+            if email is None:
+                failed += 1
+                _log(f"  skipped unreadable {error}")
+            else:
+                emails.setdefault(email.id, email)
+            if done % 2000 == 0:
+                _log(f"  parsed {done:,}/{len(jobs):,} ({time.monotonic() - started:.0f}s)")
+    finally:
+        if len(jobs) >= PARALLEL_MIN and workers >= 2:
+            pool.shutdown(cancel_futures=True)
     if failed:
         _log(f"{failed} file(s) could not be parsed")
     ordered = sorted(emails.values(), key=lambda e: (e.date.isoformat() if e.date else "", e.id), reverse=True)
